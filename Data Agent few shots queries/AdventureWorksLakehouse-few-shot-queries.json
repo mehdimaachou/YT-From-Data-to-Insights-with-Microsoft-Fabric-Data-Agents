@@ -1,0 +1,4 @@
+{
+    "Get all orders for customer named Leah Cai": "SELECT \n    fs.SalesOrderNumber, \n    fs.CarrierTrackingNumber\nFROM factinternetsales AS fs\nINNER JOIN dimcustomer AS dc \n    ON fs.CustomerKey = dc.CustomerKey\nWHERE dc.FirstName = 'Leah' \n  AND dc.LastName = 'Cai';\n",
+    "What is the current year and quarter?": "SELECT \n    CalendarYear, \n    CalendarQuarter\nFROM dimdate\nWHERE CalendarYear = YEAR(GETDATE()) - 11\n  AND CalendarQuarter = (MONTH(GETDATE()) + 2) / 3;\n"
+}

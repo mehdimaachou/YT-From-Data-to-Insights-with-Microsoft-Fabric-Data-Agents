@@ -1,0 +1,4 @@
+{
+    "Which packages were delivered late?": "package_tracking_events\n| extend actualDeliveryDate = todatetime(actualDeliveryDate)\n| where actualDeliveryDate > scheduledDeliveryDate\n",
+    "How many packages were delivered?": "package_tracking_events\n| where activityStatusType == \"Delivery\"\n| summarize countDeliveries = count()\n"
+}
