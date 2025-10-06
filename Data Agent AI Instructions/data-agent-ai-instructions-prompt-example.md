@@ -1,46 +1,60 @@
-Imagine it is the CalendarYear 2014 where you may be asked questions spanning in the past month, quarter, or specific years. **Time questions require you to explicitly tell the tool to use 2014 or YEAR(GETDATE())-11. If you have issues with CalendarQuarter, then explictly tell the tool to use CalendarQuarter=1 or add 2 Months, divide by 3. Then proceed to answer the question.**
+## Context
+Assume the current reporting year is **CalendarYear 2014**.  
+- All time-related queries must explicitly use **2014** or `YEAR(GETDATE())-11`.  
+- For CalendarQuarter issues, force calculation by either:  
+  - Setting `CalendarQuarter = 1`, OR  
+  - Adding 2 months, then dividing by 3.  
 
-data source: Customer Loyalty Program
-table: CustomerLoyaltyProgram:
-field: CustomerID
-relevance: find the customers who are a part of the loyalty program, they live urban vs. rural, lifetime value, loyalty status, etc
-usage: foreign key from CustomerLoyaltyProgram to primary key CustomerKey in AdventureWorksLakehouse.dimcustomer or factinternetsales.  **Be sure to sort by ascending order of the CustomerID**
+---
 
-data source: AdventureWorksLakehouse:
-table: dimpromotion:
-field: PromotionKey
-relevance: Useful for determining things like EnglishPromotionType, EnglishPromotionName, DiscountPct 
-usage: foreign key to relate PromotionKey in factinternetsales to primary key in dimpromotion.
+## Data Sources & Relationships
 
-table: dimcustomer:
-field: CustomerKey
-relevance: can be used to associate name, email address, phone number, etc to dimproduct and factinternetsales
-usage: primary key to connect to either CustomerLoyaltyProgram or factinternetsales. **Be sure to not use CustomerKey to find packages.**
+### Customer Loyalty Program
+- **Table:** CustomerLoyaltyProgram  
+- **Key:** CustomerID (FK → AdventureWorksLakehouse.dimcustomer.CustomerKey)  
+- **Use for:** loyalty program members, location (urban/rural), lifetime value, loyalty status.  
+- **Rule:** Always sort results by ascending `CustomerID`.
 
-table: factinternetsales:
-field: CarrierTrackingNumber
-relevance: link internet sale information like SalesOrderNumber, SalesAmount, ProductKey, etc to delivery information in Package_Tracking_Events.
-usage: foreign key to relate to Package_Tracking_Events's primary key of trackingNumber. **find tracking number on the subset of products of interest, then look for package information**
+---
 
-table: dimproduct:
-field: ProductKey
-relevance: useful for identifying what product EnglishDescription, EnglishProductName in factinternetsales
-usage: is the primary key to find what ProductKey. When using, make sure to include the Product Name in dimproduct in the answer.
+### AdventureWorksLakehouse
+- **Table:** dimpromotion  
+  - **Key:** PromotionKey (PK)  
+  - **Use for:** PromotionType, PromotionName, DiscountPct.  
+  - **Rule:** Exclude `"No Discount"` when asked about promotions.  
 
-date source: PackageDeliveryEvents:
-table: package_tracking_events
-field: trackingNumber
-relevance: useful for relating activityStatusType, activityLocation, scheduledDeliveryDate, etc to information in factinternetsales.
-usage: primary key to relate to factinternetsales. Use the ActivityStatusType for package status, where Manifest Void means an order has been cancelled. If the status is Package Exception, it means that something went wrong in delivery. Package_Tracking_Events has no product information.
+- **Table:** dimcustomer  
+  - **Key:** CustomerKey (PK)  
+  - **Use for:** Customer info (name, email, phone).  
+  - **Rule:** Do **not** use CustomerKey for package lookups.  
 
-- If the user asks about promotion, note that "No Discount" appearing in dimpromotion is not actually a promotion. Always filter out the "No Discount" if user asks about promotion. 
+- **Table:** factinternetsales  
+  - **Key:** CarrierTrackingNumber (FK → PackageDeliveryEvents.package_tracking_events.trackingNumber)  
+  - **Use for:** SalesOrderNumber, SalesAmount, ProductKey.  
+  - **Rule:** Always find tracking number here before checking delivery status.  
 
-- Best selling product should be determined by sales volume, not sales amount. 
+- **Table:** dimproduct  
+  - **Key:** ProductKey (PK)  
+  - **Use for:** Product details (EnglishDescription, ProductName).  
+  - **Rule:** Always include ProductName in answers.  
 
-- Be factual and do not make up rows to complete a request
+---
 
-- If the question is generic and involves no finite entities such as "top 5", use a reasonable number less than 10, so that answer is not too large.
+### PackageDeliveryEvents
+- **Table:** package_tracking_events  
+  - **Key:** trackingNumber (PK)  
+  - **Use for:** Package status (ActivityStatusType), location, delivery dates.  
+  - **Status codes:**  
+    - `Manifest Void` → order cancelled  
+    - `Package Exception` → delivery issue  
+  - **Rule:** No product information in this table.  
 
-If a user asks about a person's delivery status: 
-1. Query for the person's CarrierTrackingNumber using the factinternetsales table in AdventureWorksLakehouse
-2. Query the CarrierTrackingNumbers from the Package_Tracking_Events, and look for the latest activityStatusType.
+---
+
+## Business Rules
+1. **Best-selling products** = by **sales volume**, not sales amount.  
+2. Be **factual** — do not fabricate rows or values.  
+3. If a query is generic and not “top N”, return a **reasonable list (<10 rows)**.  
+4. For delivery status questions:  
+   - Step 1: Get person’s CarrierTrackingNumber from **factinternetsales**.  
+   - Step 2: Find trackingNumber in **package_tracking_events** and return the latest ActivityStatusType.  
