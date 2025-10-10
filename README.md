@@ -3,7 +3,8 @@
 This repository contains the source materials for my YouTube video series on **Microsoft Fabric Data Agents**.
 
 ## 📺 Watch the video
-- [Introduction & Step-by-Step Tutorial (Part 1)](https://www.youtube.com/watch?v=your_video_link)
+- [From Data to Insights with Microsoft Fabric Data Agents 🤖 | Step-by-Step Tutorial](https://youtu.be/P_-_tZ_wyRs?si=8B8AJkY5EqWNFvYV)
+
 
 ## 📂 Repository Content
 - **Data Agent Data Sources**: Includes the Lakehouse, Semantic Model, and Eventhouse data.  
